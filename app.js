@@ -283,7 +283,7 @@
   function pbar(r, col) { return '<div class="pbar"><span style="width:' + (r == null ? 0 : Math.min(100, r * 100)).toFixed(1) + '%;background:' + col + '"></span></div>'; }
   function absRule() {
     var m = D.abs.meta, tol = m.tol, ef = m.efektif;
-    return 'Tepat waktu = masuk kurang dari ' + tol + ' menit setelah jam resmi (09:00 → s.d. 09:' + ('0' + (tol - 1)).slice(-2) + ':59); mulai 09:' + ('0' + tol).slice(-2) + ' = Terlambat, menitnya dihitung dari jam resmi. Wajib pulang = yang lebih lambat antara jam pulang resmi dan jam masuk + ' + ef + ' jam, tanpa potongan istirahat. Izin, Sakit, Cuti tidak dihitung; Alpa = 0 jam. Data s.d. ' + ddmm(m.cutoff) + ' (kemarin).';
+    return 'Tepat waktu = masuk kurang dari ' + tol + ' menit setelah jam resmi masing-masing (Hakim/Edu/Ega 09:00 → s.d. 09:' + ('0' + (tol - 1)).slice(-2) + '; Novri 11:00 → s.d. 11:' + ('0' + (tol - 1)).slice(-2) + '; Yudhis 07:00 → s.d. 07:' + ('0' + (tol - 1)).slice(-2) + '); mulai menit ke-' + tol + ' = Terlambat, menitnya dihitung dari jam resmi. Wajib pulang = yang lebih lambat antara jam pulang resmi dan jam masuk + ' + ef + ' jam, tanpa potongan istirahat. Izin, Sakit, Cuti tidak dihitung; Alpa = 0 jam. Data s.d. ' + ddmm(m.cutoff) + ' (kemarin).';
   }
   function absPanel(ps) {
     var h = '<div class="panel abs-panel"><h2>Absensi & jam kerja</h2>';
@@ -619,7 +619,7 @@
       });
     }
     var out = [['abs_meta', 'Des 26', '2026-12-01', '2026-11-30', '5', cut, '8', '10']];
-    ORDER.forEach(function (n) { out.push(['jamresmi', n, '09:00', '17:00', n === 'Novri' ? 'Usulan: masuk 11.00 (menunggu persetujuan)' : n === 'Yudhis' ? 'Usulan: masuk 07.00 (menunggu persetujuan)' : '']); });
+    ORDER.forEach(function (n) { out.push(n === 'Novri' ? ['jamresmi', n, '11:00', '19:00', 'Masuk 11.00, pulang 19.00 (disetujui Mas 1 Des 2026)'] : n === 'Yudhis' ? ['jamresmi', n, '07:00', '15:00', 'Masuk 07.00, pulang 15.00 (disetujui Mas 1 Des 2026)'] : ['jamresmi', n, '09:00', '17:00', '']); });
     var kw = {};
     ORDER.forEach(function (n) {
       var tot = { hari: 0, tepat: 0, telat: 0, ja: 0, kurang: 0 }; kw[n] = { abs: [], jam: [] };
