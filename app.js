@@ -283,7 +283,7 @@
   function pbar(r, col) { return '<div class="pbar"><span style="width:' + (r == null ? 0 : Math.min(100, r * 100)).toFixed(1) + '%;background:' + col + '"></span></div>'; }
   function absRule() {
     var m = D.abs.meta, tol = m.tol, ef = m.efektif;
-    return 'Tepat waktu = masuk kurang dari ' + tol + ' menit setelah jam resmi masing-masing (Hakim/Edu/Ega 09:00 → s.d. 09:' + ('0' + (tol - 1)).slice(-2) + '; Novri 11:00 → s.d. 11:' + ('0' + (tol - 1)).slice(-2) + '; Yudhis 07:00 → s.d. 07:' + ('0' + (tol - 1)).slice(-2) + '); mulai menit ke-' + tol + ' = Terlambat, menitnya dihitung dari jam resmi. Wajib pulang = yang lebih lambat antara jam pulang resmi dan jam masuk + ' + ef + ' jam, tanpa potongan istirahat. Izin, Sakit, Cuti tidak dihitung; Alpa = 0 jam. Data s.d. ' + ddmm(m.cutoff) + ' (kemarin).';
+    return 'Tepat waktu = masuk kurang dari ' + tol + ' menit setelah jam resmi masing-masing (Hakim/Edu/Ega 09:00 → s.d. 09:' + ('0' + (tol - 1)).slice(-2) + '; Novri 11:00 → s.d. 11:' + ('0' + (tol - 1)).slice(-2) + '; Yudhis 07:00 → s.d. 07:' + ('0' + (tol - 1)).slice(-2) + '); mulai menit ke-' + tol + ' = Terlambat, menitnya dihitung dari jam resmi. Wajib pulang = jam masuk + ' + ef + ' jam; datang lebih awal boleh pulang lebih awal, tanpa potongan istirahat. Izin, Sakit, Cuti tidak dihitung; Alpa = 0 jam. Data s.d. ' + ddmm(m.cutoff) + ' (kemarin).';
   }
   function absPanel(ps) {
     var h = '<div class="panel abs-panel"><h2>Absensi & jam kerja</h2>';
@@ -589,7 +589,7 @@
   })(0);
 
   /* ---------- demo data (fiktif) ---------- */
-  /* absensi contoh: Des 2026 Sen–Sab, dihitung dengan aturan sheet (toleransi 10 mnt, wajib pulang = maks(17:00, masuk + 8 jam)) */
+  /* absensi contoh: Des 2026 Sen–Sab, dihitung dengan aturan sheet (toleransi 10 mnt, wajib pulang = jam masuk + 8 jam) */
   function absDemo() {
     var seed = 7; var rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     var pad = function (n) { return ('0' + n).slice(-2); }, tm = function (m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
@@ -609,7 +609,7 @@
         W.hari++;
         if (ket === 'Alpa') { row[6] = 'Alpa'; row[9] = 'Kurang 8j'; W.kurang++; rows.push(row); return; }
         var late = rnd() < f[0], m = late ? 540 + 10 + Math.floor(rnd() * f[1] * 1.6) : 540 - 12 + Math.floor(rnd() * 21);
-        var wajib = Math.max(1020, m + 480), short = rnd() < f[2], pl = short ? wajib - 5 - Math.floor(rnd() * 40) : wajib + Math.floor(rnd() * 45);
+        var wajib = m + 480, short = rnd() < f[2], pl = short ? wajib - 5 - Math.floor(rnd() * 40) : wajib + Math.floor(rnd() * 45);
         var tl = m - 540, jk = pl - m;
         row[3] = tm(m); row[4] = tm(pl); row[6] = tl >= 10 ? 'Terlambat ' + tl + 'm' : 'Tepat waktu'; row[7] = tm(wajib); row[8] = Math.floor(jk / 60) + ':' + pad(jk % 60);
         row[9] = pl >= wajib ? 'Cukup' : 'Kurang ' + (wajib - pl) + 'm';
