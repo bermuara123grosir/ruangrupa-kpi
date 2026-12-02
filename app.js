@@ -72,6 +72,20 @@
   function signed(n) { return n == null || !isFinite(n) ? '—' : (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1).replace('.', ','); }
   function grade(s) { if (s == null) return { t: 'Belum ada data', c: 'g-none' }; if (s >= 90) return { t: 'Sangat baik', c: 'g-sb' }; if (s >= 75) return { t: 'Baik', c: 'g-baik' }; if (s >= 60) return { t: 'Perlu perbaikan', c: 'g-perlu' }; return { t: 'Evaluasi', c: 'g-eval' }; }
   function initials(n) { return n.slice(0, 2).toUpperCase(); }
+  /* Foto profil: taruh assets/avatars/<nama-huruf-kecil>.webp + @2x.webp, lalu tambah namanya di AVATAR_OK. */
+  var AVATAR_OK = { Hakim: 1, Edu: 1, Ega: 1 };
+  var AVATAR_VER = '9';
+  function avatar(nama, cls) {
+    var col = COLORS[nama] || '#6b645b';
+    var img = '';
+    if (AVATAR_OK[nama]) {
+      var slug = String(nama).toLowerCase();
+      var u = 'assets/avatars/' + slug + '.webp?v=' + AVATAR_VER;
+      var u2 = 'assets/avatars/' + slug + '@2x.webp?v=' + AVATAR_VER;
+      img = '<img src="' + u + '" srcset="' + u + ' 1x, ' + u2 + ' 2x" alt="" width="256" height="256" onerror="this.remove();this.parentNode.classList.remove(\'has-photo\')">';
+    }
+    return '<span class="ava ' + (cls || '') + (img ? ' has-photo' : '') + '" style="--c:' + col + '">' + img + '<span class="av-ini">' + initials(nama) + '</span></span>';
+  }
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   function ddmm(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '/' + p[1]; }
   function parseCSV(t) {
@@ -404,7 +418,7 @@
       var prev = S.mode === 'minggu' && S.wk > 1 ? p.w[S.wk - 2] : null;
       var d = s != null && prev != null ? s - prev : null;
       var cov = covOf(p);
-      return '<a class="card" href="#/orang/' + encodeURIComponent(p.nama) + '"><div class="top"><div class="avp" style="background:' + col + '">' + initials(p.nama) + '</div><div class="nm"><b>' + esc(p.nama) + '</b><span>' + esc(p.peran) + '</span></div></div>' +
+      return '<a class="card" href="#/orang/' + encodeURIComponent(p.nama) + '"><div class="top">' + avatar(p.nama, 'avp') + '<div class="nm"><b>' + esc(p.nama) + '</b><span>' + esc(p.peran) + '</span></div></div>' +
         '<div class="nm-m"><b>' + esc(p.nama) + '</b><span>' + esc(p.peran) + '</span></div>' +
         '<div class="score-row"><div class="score' + (s == null ? ' na' : '') + '">' + f1(s) + '</div><span class="g ' + g.c + '">' + g.t + '</span></div>' + spark(vals, col) +
         '<div class="trend-lbl"><span>' + (s == null ? 'Belum ada data' : 'Data ' + Math.round((cov || 0) * 100) + '% bobot') + '</span>' + (d == null ? '<span class="cov">' + (S.mode === 'bulan' ? 'rekap bulan' : 'Tren minggu 1–' + lw) + '</span>' : '<span class="' + (d >= 0 ? 'up' : 'down') + '">' + signed(d) + ' vs minggu ' + (S.wk - 1) + '</span>') + '</div></a>';
@@ -438,7 +452,7 @@
     var trendTxt = p.w.slice(0, lastWeekShown()).map(function (v) { return v == null ? '—' : f1(v); }).join(' → ');
     var h = '<div class="crumb"><a href="#/">Dashboard</a> &nbsp;›&nbsp; ' + esc(nama) + '</div>';
     h += '<div class="page-head" style="margin-bottom:14px"><div><p style="margin:0">' + esc(periodLabel()) + '</p></div>' + filters() + '</div>';
-    h += '<section class="hero"><div class="hero-main" style="--c:' + col + '"><div class="av-lg">' + initials(nama) + '</div><div><h1>' + esc(nama) + '</h1><div class="role">' + esc(p.peran) + '</div></div>' +
+    h += '<section class="hero"><div class="hero-main" style="--c:' + col + '">' + avatar(nama, 'av-lg') + '<div><h1>' + esc(nama) + '</h1><div class="role">' + esc(p.peran) + '</div></div>' +
       '<div class="hero-score"><div class="num' + (s == null ? ' na' : '') + '">' + f1(s) + '</div><div class="lbl"><span class="g ' + g.c + '">' + g.t + '</span> &nbsp; ' + (S.mode === 'bulan' ? 'skor bulan' : 'skor minggu ' + S.wk) + '</div></div></div>' +
       '<div class="hero-side"><div class="k">Skor ' + esc(D.meta.bulan) + '</div><div class="v">' + f1(p.month) + '</div><div class="hint">Rekap minggu 1–' + D.meta.nw + ' · grade <b>' + grade(p.month).t + '</b></div></div>' +
       '<div class="hero-side"><div class="k">' + (S.mode === 'minggu' && S.wk > 1 ? 'Perubahan vs minggu ' + (S.wk - 1) : 'Cakupan data') + '</div>' +

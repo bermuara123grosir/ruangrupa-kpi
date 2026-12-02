@@ -270,17 +270,34 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   gap: 10px;
 }
-.avp {
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
-  color: #fff;
+.ava {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--c, #6b645b);
+  color: #fff;
   font-weight: 700;
+  box-shadow: 0 0 0 2px #fffdf9, 0 0 0 3px rgba(28, 25, 23, 0.12);
+  box-shadow: 0 0 0 1.5px #fffdf9, 0 0 0 3px color-mix(in srgb, var(--c) 38%, #d4cdc3);
+}
+.ava img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ava .av-ini { line-height: 1; }
+.ava.has-photo .av-ini { visibility: hidden; }
+.avp {
+  width: 36px;
+  height: 36px;
   font-size: 13px;
-  flex: none;
 }
 .card .nm { min-width: 0; }
 .card .nm b {
@@ -453,15 +470,7 @@ a { color: inherit; text-decoration: none; }
 .av-lg {
   width: 64px;
   height: 64px;
-  border-radius: 32px;
-  background: var(--hakim);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
   font-size: 22px;
-  flex: none;
 }
 .hero-main h1 {
   font-family: var(--serif);
