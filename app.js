@@ -72,19 +72,23 @@
   function signed(n) { return n == null || !isFinite(n) ? '—' : (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1).replace('.', ','); }
   function grade(s) { if (s == null) return { t: 'Belum ada data', c: 'g-none' }; if (s >= 90) return { t: 'Sangat baik', c: 'g-sb' }; if (s >= 75) return { t: 'Baik', c: 'g-baik' }; if (s >= 60) return { t: 'Perlu perbaikan', c: 'g-perlu' }; return { t: 'Evaluasi', c: 'g-eval' }; }
   function initials(n) { return n.slice(0, 2).toUpperCase(); }
-  /* Foto profil: taruh assets/avatars/<nama-huruf-kecil>.webp + @2x.webp, lalu tambah namanya di AVATAR_OK. */
+  /* Foto profil: taruh assets/avatars/<nama-huruf-kecil>.webp + @2x.webp + _full.webp, lalu tambah namanya di AVATAR_OK.
+     Klik foto (kelas has-photo) membuka versi penuh (_full.webp). Inisial tidak bisa diklik. */
   var AVATAR_OK = { Hakim: 1, Edu: 1, Ega: 1 };
-  var AVATAR_VER = '9';
+  var AVATAR_VER = '10';
   function avatar(nama, cls) {
     var col = COLORS[nama] || '#6b645b';
     var img = '';
+    var open = '';
     if (AVATAR_OK[nama]) {
       var slug = String(nama).toLowerCase();
       var u = 'assets/avatars/' + slug + '.webp?v=' + AVATAR_VER;
       var u2 = 'assets/avatars/' + slug + '@2x.webp?v=' + AVATAR_VER;
-      img = '<img src="' + u + '" srcset="' + u + ' 1x, ' + u2 + ' 2x" alt="" width="256" height="256" onerror="this.remove();this.parentNode.classList.remove(\'has-photo\')">';
+      var full = 'assets/avatars/' + slug + '_full.webp?v=' + AVATAR_VER;
+      img = '<img src="' + u + '" srcset="' + u + ' 1x, ' + u2 + ' 2x" alt="" width="256" height="256" onerror="this.remove();var p=this.parentNode;p.classList.remove(\'has-photo\',\'ava-open\');p.removeAttribute(\'data-full\');p.removeAttribute(\'data-name\');p.removeAttribute(\'role\');p.removeAttribute(\'tabindex\');p.removeAttribute(\'aria-label\')">';
+      open = ' data-full="' + full + '" data-name="' + esc(nama) + '" role="button" tabindex="0" aria-label="Lihat foto ' + esc(nama) + '"';
     }
-    return '<span class="ava ' + (cls || '') + (img ? ' has-photo' : '') + '" style="--c:' + col + '">' + img + '<span class="av-ini">' + initials(nama) + '</span></span>';
+    return '<span class="ava ' + (cls || '') + (img ? ' has-photo ava-open' : '') + '" style="--c:' + col + '"' + open + '>' + img + '<span class="av-ini">' + initials(nama) + '</span></span>';
   }
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   function ddmm(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '/' + p[1]; }
@@ -556,6 +560,46 @@
     var sel = document.getElementById('wksel'); if (sel) sel.onchange = function () { S.wk = Number(sel.value); render(); };
   }
   window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
+
+  /* Lightbox foto profil: X, klik overlay, atau Esc. stopPropagation supaya kartu tidak ikut terbuka. */
+  function lbEl() { return document.getElementById('ava-lightbox'); }
+  function openAva(src, name) {
+    var lb = lbEl(); if (!lb || !src) return;
+    var img = lb.querySelector('img');
+    var cap = lb.querySelector('figcaption');
+    img.src = src;
+    img.alt = name || '';
+    cap.textContent = name || '';
+    lb.hidden = false;
+    document.body.classList.add('ava-lb-on');
+  }
+  function closeAva() {
+    var lb = lbEl(); if (!lb || lb.hidden) return;
+    lb.hidden = true;
+    lb.querySelector('img').removeAttribute('src');
+    document.body.classList.remove('ava-lb-on');
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('.ava.ava-open.has-photo');
+    if (t) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAva(t.getAttribute('data-full'), t.getAttribute('data-name'));
+      return;
+    }
+    var lb = lbEl();
+    if (!lb || lb.hidden) return;
+    if (e.target === lb || e.target.closest('.ava-lb-x')) closeAva();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeAva();
+    var t = e.target.closest && e.target.closest('.ava.ava-open.has-photo');
+    if (t && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAva(t.getAttribute('data-full'), t.getAttribute('data-name'));
+    }
+  });
 
   function start(rows) {
     D = build(rows);
