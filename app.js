@@ -74,8 +74,8 @@
   function initials(n) { return n.slice(0, 2).toUpperCase(); }
   /* Foto profil: taruh assets/avatars/<nama-huruf-kecil>.webp + @2x.webp + _full.webp, lalu tambah namanya di AVATAR_OK.
      Klik foto (kelas has-photo) membuka versi penuh (_full.webp). Inisial tidak bisa diklik. */
-  var AVATAR_OK = { Hakim: 1, Edu: 1, Ega: 1 };
-  var AVATAR_VER = '10';
+  var AVATAR_OK = { Hakim: 1, Edu: 1, Ega: 1, Yudhis: 1 };
+  var AVATAR_VER = '11';
   function avatar(nama, cls) {
     var col = COLORS[nama] || '#6b645b';
     var img = '';
