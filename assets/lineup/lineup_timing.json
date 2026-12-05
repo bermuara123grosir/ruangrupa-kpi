@@ -1,0 +1,81 @@
+{
+  "width": 720,
+  "height": 1280,
+  "fps": 30,
+  "duration": 49.6,
+  "frames": 1488,
+  "loop": true,
+  "order": [
+    "Edvin",
+    "Hakim",
+    "Edu",
+    "Novri",
+    "Yudhis",
+    "Ega"
+  ],
+  "transition_s": 0.2667,
+  "video": "RuangRupa_lineup_kling.mp4",
+  "members": [
+    {
+      "name": "Edvin",
+      "start": 0.0,
+      "end": 8.0,
+      "transition_start": 8.0,
+      "transition_end": 8.2667,
+      "highlight_start": 0.0,
+      "highlight_end": 8.2667,
+      "clip_s": 8.0
+    },
+    {
+      "name": "Hakim",
+      "start": 8.2667,
+      "end": 16.2667,
+      "transition_start": 16.2667,
+      "transition_end": 16.5333,
+      "highlight_start": 8.2667,
+      "highlight_end": 16.5333,
+      "clip_s": 8.0
+    },
+    {
+      "name": "Edu",
+      "start": 16.5333,
+      "end": 24.5333,
+      "transition_start": 24.5333,
+      "transition_end": 24.8,
+      "highlight_start": 16.5333,
+      "highlight_end": 24.8,
+      "clip_s": 8.0
+    },
+    {
+      "name": "Novri",
+      "start": 24.8,
+      "end": 32.8,
+      "transition_start": 32.8,
+      "transition_end": 33.0667,
+      "highlight_start": 24.8,
+      "highlight_end": 33.0667,
+      "clip_s": 8.0
+    },
+    {
+      "name": "Yudhis",
+      "start": 33.0667,
+      "end": 41.0667,
+      "transition_start": 41.0667,
+      "transition_end": 41.3333,
+      "highlight_start": 33.0667,
+      "highlight_end": 41.3333,
+      "clip_s": 8.0
+    },
+    {
+      "name": "Ega",
+      "start": 41.3333,
+      "end": 49.3333,
+      "transition_start": 49.3333,
+      "transition_end": 49.6,
+      "highlight_start": 41.3333,
+      "highlight_end": 49.6,
+      "clip_s": 8.0
+    }
+  ],
+  "notes": "Each member plays full 8.0s clip uncut (start..end). A 8-frame (0.267s) whip/flash transition follows each slot (end..highlight_end), the last one flashes Ega->Edvin for a seamless loop. Panel highlight uses highlight_start..highlight_end. No audio."
+}

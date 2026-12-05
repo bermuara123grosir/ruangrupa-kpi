@@ -402,6 +402,78 @@
       '<div class="bd-tabs seg"><button data-bd="jam" class="' + (S.bd === 'jam' ? 'on' : '') + '">Jam kerja</button><button data-bd="poin" class="' + (S.bd === 'poin' ? 'on' : '') + '">Poin KPI per orang</button></div>' +
       (S.bd === 'poin' ? poinView() : jamBody) + '</details>';
   }
+
+  var LINEUP_ORDER = ['Edvin', 'Hakim', 'Edu', 'Novri', 'Yudhis', 'Ega'];
+  var LINEUP_ROLES = { Edvin: 'Kepala tim' };
+  var LINEUP_COL = { Edvin: '#154736' };
+  var LINEUP_TIMES = null;
+  function lineupBlock() {
+    var rows = LINEUP_ORDER.map(function (n) {
+      var p = D.orang[n];
+      var role = (p && p.peran) || LINEUP_ROLES[n] || '';
+      var col = LINEUP_COL[n] || COLORS[n] || (p && p.warna) || '#154736';
+      var s, slbl;
+      if (n === 'Edvin') {
+        var tim = D.orang['Tim'];
+        s = tim ? (tim.month != null ? tim.month : score(tim)) : null;
+        slbl = 'skor tim';
+      } else {
+        s = p ? score(p) : null;
+        slbl = 'skor';
+      }
+      return '<li class="lp-row" data-name="' + esc(n) + '" style="--c:' + col + '">' +
+        '<i class="dot"></i><div class="nm"><b>' + esc(n) + '</b><span>' + esc(role) + '</span></div>' +
+        '<div class="sc">' + f1(s) + '<small>' + slbl + '</small></div></li>';
+    }).join('');
+    return '<section class="lineup-sec"><div class="kicker">Tim Ruang Rupa</div>' +
+      '<div class="lineup-stage"><div class="lineup-vid">' +
+      '<video id="lineup-video" autoplay muted loop playsinline preload="auto" poster="">' +
+      '<source src="assets/lineup/RuangRupa_lineup_kling.mp4?v=kling1" type="video/mp4">' +
+      '</video></div>' +
+      '<aside class="lineup-panel" aria-label="Daftar anggota">' +
+      '<div class="lp-accent top"><i></i><span>Anggota</span><i></i></div>' +
+      '<ol class="lp-list">' + rows + '</ol>' +
+      '<div class="lp-accent bot"><i></i><span>Kepala tim di depan</span><i></i></div>' +
+      '</aside></div></section>';
+  }
+  function bindLineup() {
+    var v = document.getElementById('lineup-video');
+    var rows = document.querySelectorAll('.lp-row');
+    if (!v || !rows.length) return;
+    function applyTimes(times) {
+      LINEUP_TIMES = times;
+      var map = {};
+      (times.members || []).forEach(function (m) { map[m.name] = m; });
+      rows.forEach(function (el) {
+        var m = map[el.getAttribute('data-name')];
+        if (!m) return;
+        el.dataset.start = m.highlight_start;
+        el.dataset.end = m.highlight_end;
+      });
+      var ticking = false;
+      function tick() {
+        var t = v.currentTime || 0;
+        rows.forEach(function (el) {
+          var a = parseFloat(el.dataset.start), b = parseFloat(el.dataset.end);
+          if (isNaN(a) || isNaN(b)) return;
+          var on = a <= b ? (t >= a && t < b) : (t >= a || t < b);
+          el.classList.toggle('on', on);
+        });
+        if (!v.paused && !v.ended) requestAnimationFrame(tick);
+        else ticking = false;
+      }
+      function kick() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
+      v.addEventListener('play', kick);
+      v.addEventListener('timeupdate', tick);
+      v.addEventListener('seeked', tick);
+      kick();
+      var play = v.play();
+      if (play && play.catch) play.catch(function () {});
+    }
+    if (LINEUP_TIMES) applyTimes(LINEUP_TIMES);
+    else fetch('assets/lineup/lineup_timing.json?v=kling1').then(function (r) { return r.json(); }).then(applyTimes).catch(function () {});
+  }
+
   function viewDashboard() {
     var ps = people();
     var sc = ps.map(function (p) { return { p: p, s: score(p) }; });
@@ -416,6 +488,7 @@
       '<div class="stat"><div class="k">Sangat baik</div><div class="v"><em>' + sb.length + '</em> <span>' + esc(sb.join(', ') || '—') + '</span></div></div>' +
       '<div class="stat"><div class="k">Baik</div><div class="v"><em>' + bk.length + '</em> <span>' + esc(bk.join(', ') || '—') + '</span></div></div>' +
       '<div class="stat"><div class="k">Perlu perbaikan / evaluasi</div><div class="v"><em>' + pr.length + '</em> <span>' + esc(pr.join(', ') || (have.length ? 'Tidak ada di periode ini' : 'Belum ada skor')) + '</span></div></div></section>';
+    h += lineupBlock();
     h += '<div class="people">' + ps.map(function (p) {
       var s = score(p), g = grade(s), col = COLORS[p.nama] || p.warna, lw = lastWeekShown();
       var vals = p.w.slice(0, lw);
@@ -558,6 +631,7 @@
     app.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { S.mode = b.getAttribute('data-mode'); render(); }; });
     app.querySelectorAll('[data-bd]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); S.bd = b.getAttribute('data-bd'); render(); }; });
     var sel = document.getElementById('wksel'); if (sel) sel.onchange = function () { S.wk = Number(sel.value); render(); };
+    bindLineup();
   }
   window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
 
