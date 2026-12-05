@@ -406,72 +406,103 @@
   var LINEUP_ORDER = ['Edvin', 'Hakim', 'Edu', 'Novri', 'Yudhis', 'Ega'];
   var LINEUP_ROLES = { Edvin: 'Kepala tim' };
   var LINEUP_COL = { Edvin: '#154736' };
+  /* kartu "Target kerja" per anggota (sama dengan desain profil 5 Des) */
+  var LINEUP_KPI = {
+    Edvin: [['5', 'anggota tim'], ['__TIM__', 'skor rata-rata']],
+    Hakim: [['11', 'akun Instagram'], ['42', 'post / minggu']],
+    Edu: [['40', 'bobot KPI reels'], ['1×', 'revisi maksimal']],
+    Novri: [['19', 'desain / minggu'], ['3', 'reels AI / minggu']],
+    Yudhis: [['9', 'desain / minggu'], ['2,5', 'reels AI / minggu']],
+    Ega: [['18', 'konten AI / minggu'], ['9', 'laporan / minggu']]
+  };
   var LINEUP_TIMES = null;
+  function lineupRole(n) { var p = D.orang[n]; return (p && p.peran) || LINEUP_ROLES[n] || ''; }
+  function lineupCol(n) { var p = D.orang[n]; return LINEUP_COL[n] || COLORS[n] || (p && p.warna) || '#154736'; }
+  function lineupKpi(n) {
+    var k = (LINEUP_KPI[n] || [['', ''], ['', '']]).map(function (x) { return x.slice(); });
+    if (n === 'Edvin') {
+      var tim = D.orang['Tim'], s = tim ? (tim.month != null ? tim.month : score(tim)) : null;
+      k[1][0] = s == null || !isFinite(s) ? '—' : String(Math.round(s));
+    }
+    return k;
+  }
+  function lineupCard(n) {
+    var k = lineupKpi(n);
+    return '<div class="lp-card-t">Target kerja ' + esc(n) + '</div>' +
+      '<div class="lp-card-g"><div><b>' + esc(k[0][0]) + '</b><span>' + esc(k[0][1]) + '</span></div>' +
+      '<div><b>' + esc(k[1][0]) + '</b><span>' + esc(k[1][1]) + '</span></div></div>';
+  }
+  function lineupSrc() {
+    return 'assets/lineup/RuangRupa_lineup_cream_desktop.mp4?v=kling6';
+  }
   function lineupBlock() {
-    var rows = LINEUP_ORDER.map(function (n) {
-      var p = D.orang[n];
-      var role = (p && p.peran) || LINEUP_ROLES[n] || '';
-      var col = LINEUP_COL[n] || COLORS[n] || (p && p.warna) || '#154736';
-      var s, slbl;
-      if (n === 'Edvin') {
-        var tim = D.orang['Tim'];
-        s = tim ? (tim.month != null ? tim.month : score(tim)) : null;
-        slbl = 'skor tim';
-      } else {
-        s = p ? score(p) : null;
-        slbl = 'skor';
-      }
-      return '<li class="lp-row" data-name="' + esc(n) + '" style="--c:' + col + '">' +
-        '<i class="dot"></i><div class="nm"><b>' + esc(n) + '</b><span>' + esc(role) + '</span></div>' +
-        '<div class="sc">' + f1(s) + '<small>' + slbl + '</small></div></li>';
+    var rows = LINEUP_ORDER.map(function (n, i) {
+      return '<li class="lp-row" data-name="' + esc(n) + '" style="--c:' + lineupCol(n) + '">' +
+        '<i class="no">' + (i + 1) + '</i><i class="dot"></i><div class="nm"><b>' + esc(n) + '</b><span>' + esc(lineupRole(n)) + '</span></div></li>';
     }).join('');
-    return '<section class="lineup-sec"><div class="kicker">Tim Ruang Rupa</div>' +
-      '<div class="lineup-stage"><div class="lineup-vid">' +
-      '<video id="lineup-video" autoplay muted loop playsinline preload="auto" poster="">' +
-      '<source src="assets/lineup/RuangRupa_lineup_kling.mp4?v=kling1" type="video/mp4">' +
-      '</video></div>' +
+    return '<section class="lineup-sec"><div class="lineup-stage" id="lineup-stage" style="--c:#154736">' +
+      '<div class="lineup-area">' +
+      '<div class="lineup-pill"><i></i>Profil Tim</div>' +
+      '<div class="lineup-vid"><video id="lineup-video" autoplay muted loop playsinline preload="auto" poster="" src="' + lineupSrc() + '"></video></div>' +
+      '<div class="lineup-bar"><span class="bn" id="lb-no">1</span><b id="lb-name">Edvin</b><em id="lb-role">Kepala tim · Ruang Rupa</em></div>' +
+      '</div>' +
       '<aside class="lineup-panel" aria-label="Daftar anggota">' +
-      '<div class="lp-accent top"><i></i><span>Anggota</span><i></i></div>' +
+      '<div class="lp-head"><img src="assets/lineup/logo_ruru_hitam.png" alt="ruang rupa." width="260" height="95"><i class="red"></i><span>KPI Tim</span></div>' +
       '<ol class="lp-list">' + rows + '</ol>' +
-      '<div class="lp-accent bot"><i></i><span>Kepala tim di depan</span><i></i></div>' +
+      '<div class="lp-card" id="lp-card">' + lineupCard('Edvin') + '</div>' +
+      '<div class="lp-foot">Tim Ruang Rupa</div>' +
       '</aside></div></section>';
   }
   function bindLineup() {
     var v = document.getElementById('lineup-video');
     var rows = document.querySelectorAll('.lp-row');
+    var stage = document.getElementById('lineup-stage');
     if (!v || !rows.length) return;
+    var cur = null;
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(max-width: 760px)');
+      var onMq = function () {
+        var want = lineupSrc();
+        if (v.getAttribute('src') !== want) { var t = v.currentTime || 0; v.setAttribute('src', want); v.addEventListener('loadedmetadata', function () { try { v.currentTime = t; } catch (e) {} v.play().catch(function () {}); }, { once: true }); }
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+    }
+    function setActive(n) {
+      if (n === cur) return;
+      cur = n;
+      rows.forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-name') === n); });
+      if (!n) return;
+      stage.style.setProperty('--c', lineupCol(n));
+      document.getElementById('lb-no').textContent = String(LINEUP_ORDER.indexOf(n) + 1);
+      document.getElementById('lb-name').textContent = n;
+      document.getElementById('lb-role').textContent = lineupRole(n) + ' · Ruang Rupa';
+      document.getElementById('lp-card').innerHTML = lineupCard(n);
+    }
     function applyTimes(times) {
       LINEUP_TIMES = times;
       var map = {};
       (times.members || []).forEach(function (m) { map[m.name] = m; });
-      rows.forEach(function (el) {
-        var m = map[el.getAttribute('data-name')];
-        if (!m) return;
-        el.dataset.start = m.highlight_start;
-        el.dataset.end = m.highlight_end;
-      });
-      var ticking = false;
       function tick() {
-        var t = v.currentTime || 0;
-        rows.forEach(function (el) {
-          var a = parseFloat(el.dataset.start), b = parseFloat(el.dataset.end);
-          if (isNaN(a) || isNaN(b)) return;
-          var on = a <= b ? (t >= a && t < b) : (t >= a || t < b);
-          el.classList.toggle('on', on);
+        var t = v.currentTime || 0, hit = null;
+        LINEUP_ORDER.forEach(function (n) {
+          var m = map[n]; if (!m) return;
+          var a = m.highlight_start, b = m.highlight_end;
+          if (a <= b ? (t >= a && t < b) : (t >= a || t < b)) hit = n;
         });
-        if (!v.paused && !v.ended) requestAnimationFrame(tick);
-        else ticking = false;
+        if (hit) setActive(hit);
       }
-      function kick() { if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
+      var raf = false;
+      function loop() { tick(); if (!v.paused && !v.ended) requestAnimationFrame(loop); else raf = false; }
+      function kick() { if (!raf) { raf = true; requestAnimationFrame(loop); } }
       v.addEventListener('play', kick);
       v.addEventListener('timeupdate', tick);
       v.addEventListener('seeked', tick);
-      kick();
+      tick(); kick();
       var play = v.play();
       if (play && play.catch) play.catch(function () {});
     }
     if (LINEUP_TIMES) applyTimes(LINEUP_TIMES);
-    else fetch('assets/lineup/lineup_timing.json?v=kling1').then(function (r) { return r.json(); }).then(applyTimes).catch(function () {});
+    else fetch('assets/lineup/lineup_timing.json?v=kling6').then(function (r) { return r.json(); }).then(applyTimes).catch(function () {});
   }
 
   function viewDashboard() {
