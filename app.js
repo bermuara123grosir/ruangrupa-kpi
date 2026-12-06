@@ -435,12 +435,50 @@
   function lineupSrc() {
     return 'assets/lineup/RuangRupa_lineup_cream_desktop.mp4?v=kling6';
   }
+  /* Pekerjaan Ruang Rupa: total / sudah / belum dari To-do List hub (baris 'todo' di data.json), dihitung di sini setiap data dimuat */
+  var WORK_ORDER = ['Hakim', 'Edu', 'Novri', 'Yudhis', 'Ega'];
+  function nfmt0(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function workTotals() {
+    var tot = 0, done = 0, per = [];
+    Object.keys(D.todo || {}).forEach(function (nama) {
+      var t = D.todo[nama];
+      if (!t || !(t.qty > 0)) return;
+      var d = Math.min(t.done, t.qty);
+      tot += t.qty; done += d;
+      per.push({ nama: nama, done: d, qty: t.qty });
+    });
+    per.sort(function (a, b) { var ia = WORK_ORDER.indexOf(a.nama), ib = WORK_ORDER.indexOf(b.nama); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    return { tot: tot, done: done, belum: Math.max(0, tot - done), per: per };
+  }
+  function workBlock() {
+    var w = workTotals();
+    var bulan = (D.meta && D.meta.bulan) || '';
+    var head = '<div class="wk-head"><div><div class="wk-k">Pekerjaan Ruang Rupa</div><div class="wk-sub">' + esc(bulan) + (D.todoMeta ? ' · per ' + esc(D.todoMeta) : '') + '</div></div></div>';
+    if (!w.tot) {
+      return '<section class="work" aria-label="Pekerjaan Ruang Rupa">' + head + '<div class="wk-empty">' + (D.todoErr ? 'To-do belum terbaca: ' + esc(D.todoErr) : 'Data To-do List belum tersedia.') + '</div></section>';
+    }
+    var pd = w.done / w.tot, pb = w.belum / w.tot;
+    var tile = function (cls, label, n, cap) { return '<div class="wk-tile ' + cls + '"><div class="wk-tl">' + label + '</div><div class="wk-n">' + nfmt0(n) + '</div><div class="wk-cap">' + cap + '</div></div>'; };
+    var h = '<section class="work" aria-label="Pekerjaan Ruang Rupa">' + head +
+      '<div class="wk-tiles">' +
+      tile('t-tot', 'Total pekerjaan', w.tot, w.per.length + ' anggota tim') +
+      tile('t-done', 'Sudah selesai', w.done, pct(pd) + ' dari total') +
+      tile('t-left', 'Belum selesai', w.belum, pct(pb) + ' dari total') +
+      '</div>' +
+      '<div class="wk-prog" role="img" aria-label="' + pct(pd) + ' selesai"><i style="width:' + (pd * 100).toFixed(2) + '%"></i></div>' +
+      '<ul class="wk-people">' + w.per.map(function (p) {
+        var f = p.qty ? p.done / p.qty : 0, col = COLORS[p.nama] || '#154736';
+        return '<li style="--c:' + col + '"><span class="wk-nm"><i></i>' + esc(p.nama) + '</span><span class="wk-bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></span><span class="wk-ct"><b>' + nfmt0(p.done) + '</b> / ' + nfmt0(p.qty) + '</span></li>';
+      }).join('') + '</ul>' +
+      '<div class="wk-note">Total bulan ini dari To-do List · tidak mengikuti filter minggu</div></section>';
+    return h;
+  }
   function lineupBlock() {
     var rows = LINEUP_ORDER.map(function (n, i) {
       return '<li class="lp-row" data-name="' + esc(n) + '" style="--c:' + lineupCol(n) + '">' +
         '<i class="no">' + (i + 1) + '</i><i class="dot"></i><div class="nm"><b>' + esc(n) + '</b><span>' + esc(lineupRole(n)) + '</span></div></li>';
     }).join('');
-    return '<section class="lineup-sec"><div class="lineup-stage" id="lineup-stage" style="--c:#154736">' +
+    return '<section class="lineup-sec"><div class="lineup-row"><div class="lineup-stage" id="lineup-stage" style="--c:#154736">' +
       '<div class="lineup-area">' +
       '<div class="lineup-pill"><i></i>Profil Tim</div>' +
       '<div class="lineup-vid"><video id="lineup-video" autoplay muted loop playsinline preload="auto" poster="" src="' + lineupSrc() + '"></video></div>' +
@@ -451,7 +489,7 @@
       '<ol class="lp-list">' + rows + '</ol>' +
       '<div class="lp-card" id="lp-card">' + lineupCard('Edvin') + '</div>' +
       '<div class="lp-foot">Tim Ruang Rupa</div>' +
-      '</aside></div></section>';
+      '</aside></div>' + workBlock() + '</div></section>';
   }
   function bindLineup() {
     var v = document.getElementById('lineup-video');
