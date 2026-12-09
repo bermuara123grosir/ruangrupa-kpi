@@ -54,7 +54,7 @@
   var BELUM = ['Live Shopee (rolling, 4 jam/sesi)', 'Request divisi & event', 'Brief tambahan dari Mas', 'Laporan data akun (Hakim)', 'Laporan mingguan toko (Ega)', 'Meeting tim'];
   function jenisJam(j) { return j.vol.reduce(function (a, v) { return a + v[1]; }, 0) * (j.flat ? 1 : j.per); }
   var ABS_K = ['Absensi tepat waktu', 'Jam kerja terpenuhi']; // KPI kehadiran (bobot 3 + 3; di Ega masuk rincian Disiplin)
-  var EGA_SUB = { Disiplin: ['Konten AI Kesatrian', 'Rekap realtime', 'Laporan tepat Sabtu', 'Absensi tepat waktu', 'Jam kerja terpenuhi'], Hasil: ['Optimasi & omset', 'Kesehatan toko', 'Iklan Shopee'] };
+  var EGA_SUB = { Disiplin: ['Konten AI Kesatrian', 'Rekap realtime', 'Laporan tepat Senin', 'Absensi tepat waktu', 'Jam kerja terpenuhi'], Hasil: ['Optimasi & omset', 'Kesehatan toko', 'Iklan Shopee'] };
   var GP = window.__PARAMS__ || null; // diisi Apps Script (doGet) saat jalan sebagai web app
   var GAS = !!(GP && window.google && google.script && google.script.run);
   var qs = new URLSearchParams(GP ? GP.query || '' : location.search);
@@ -153,7 +153,7 @@
     if (k === 'Meta Ads') return ' akun-minggu ada iklan';
     if (k === 'Upload tepat jadwal') return ' post tepat waktu';
     if (k === 'Rekap realtime') return ' hari ada catatan';
-    if (k === 'Laporan tepat Sabtu') return ' laporan selesai tepat Sabtu';
+    if (k === 'Laporan tepat Senin') return ' laporan selesai tepat closing Senin';
     if (k === 'Optimasi & omset' || k === 'Kesehatan toko' || k === 'Iklan Shopee') return ' laporan (rata-rata capaian)';
     if (k.indexOf('Kualitas') === 0) return ' lolos ≤1 revisi';
     if (k === 'Konten AI Kesatrian') return ' konten tepat waktu';
@@ -372,7 +372,7 @@
         }).join('') + '</ul></div>';
     }).join('') + '</div>';
     var y = sumBobot('Yudhis');
-    return h + '<p class="note">Poin = bobot penilaian KPI, dibaca langsung dari ⚙️ Pengaturan (tab 🌐 Web), jadi ikut berubah kalau Mas mengubah bobot. Skor = Σ(poin × capaian, maks 100% per KPI) ÷ Σ poin KPI yang sudah ada datanya × 100.' + (y && y !== 100 ? ' Σ poin Yudhis = ' + y + ' (ditambah Brief Ruang Rupa 15), jadi dinormalkan: 1 poin Yudhis = ' + (100 / y).toFixed(2).replace('.', ',') + ' dari skor 100.' : '') + ' Absensi tepat waktu dan Jam kerja terpenuhi (3 + 3 poin) = KPI kehadiran, berlaku untuk semua orang; di Ega masuk Disiplin (24 to-do + 3 + 3). Rincian Ega (konten AI Kesatrian, rekap realtime, laporan Sabtu, absensi, jam kerja / optimasi & omset, kesehatan toko, iklan Shopee) tidak punya poin sendiri; nilainya digabung ke Disiplin dan Hasil.</p>';
+    return h + '<p class="note">Poin = bobot penilaian KPI, dibaca langsung dari ⚙️ Pengaturan (tab 🌐 Web), jadi ikut berubah kalau Mas mengubah bobot. Skor = Σ(poin × capaian, maks 100% per KPI) ÷ Σ poin KPI yang sudah ada datanya × 100.' + (y && y !== 100 ? ' Σ poin Yudhis = ' + y + ' (ditambah Brief Ruang Rupa 15), jadi dinormalkan: 1 poin Yudhis = ' + (100 / y).toFixed(2).replace('.', ',') + ' dari skor 100.' : '') + ' Absensi tepat waktu dan Jam kerja terpenuhi (3 + 3 poin) = KPI kehadiran, berlaku untuk semua orang; di Ega masuk Disiplin (24 to-do + 3 + 3). Rincian Ega (konten AI Kesatrian, rekap realtime, laporan tepat closing Senin, absensi, jam kerja / optimasi & omset, kesehatan toko, iklan Shopee) tidak punya poin sendiri; nilainya digabung ke Disiplin dan Hasil.</p>';
   }
   function bobotDetail() {
     var rows = JENIS.map(function (j) { return { j: j, t: jenisJam(j) }; }).sort(function (a, b) { return b.t - a.t; });
@@ -614,7 +614,7 @@
     rows += '<tr class="tot"><td>Total</td><td class="c">' + tb + '</td><td colspan="4">Σ bobot × capaian ÷ Σ bobot KPI yang sudah ada datanya (maks 100% per KPI) · data ' + Math.round((covOf(p) || 0) * 100) + '% bobot</td><td class="r">' + f1(s) + '</td><td class="c"><span class="g ' + g.c + '">' + g.t + '</span></td></tr>';
     h += '<div class="tbl-wrap"><table class="kpi-table"><thead><tr><th>KPI</th><th class="c">Bobot</th><th>Target</th><th>Capaian</th><th class="r">Capaian %</th><th></th><th class="r">Skor</th><th class="c">Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     if (nama === 'Ega') {
-      h += '<p class="note">Skor Ega = Disiplin (bobot ' + bob('Ega', 'Disiplin') + ') + Hasil (bobot ' + bob('Ega', 'Hasil') + '); bobot bisa diubah Mas di ⚙️ Pengaturan. Disiplin = to-do (24: konten AI Kesatrian, rekap realtime Sen–Sab, laporan mingguan selesai tepat Sabtu) + absensi tepat waktu (3) + jam kerja terpenuhi (3). Hasil = rata-rata Aktual ÷ Target 3 toko × 3 jenis, maks 100% per baris. ROAS (Iklan Shopee): 100% di dalam rentang ROAS min–ROAS maks; di bawah = Aktual ÷ ROAS min; di atas = ROAS maks ÷ Aktual. Mode ROAS saat ini: <b>' + esc(D.meta.roas || '—') + '</b>.</p>';
+      h += '<p class="note">Skor Ega = Disiplin (bobot ' + bob('Ega', 'Disiplin') + ') + Hasil (bobot ' + bob('Ega', 'Hasil') + '); bobot bisa diubah Mas di ⚙️ Pengaturan. Disiplin = to-do (24: konten AI Kesatrian, rekap realtime Sen–Sab, laporan mingguan selesai tepat closing Senin) + absensi tepat waktu (3) + jam kerja terpenuhi (3). Hasil = rata-rata Aktual ÷ Target 3 toko × 3 jenis, maks 100% per baris. ROAS (Iklan Shopee): 100% di dalam rentang ROAS min–ROAS maks; di bawah = Aktual ÷ ROAS min; di atas = ROAS maks ÷ Aktual. Mode ROAS saat ini: <b>' + esc(D.meta.roas || '—') + '</b>.</p>';
       h += moneyTable();
     }
     h += absPerson(nama);
@@ -868,11 +868,11 @@
       ['Yudhis', 'Live Shopee (tim)', 6, 'Rolling, live 4 jam mulai 18.00', 1, [.5, .5, .5, .5]],
       ['Yudhis', 'Brief tepat waktu', 15, 'Brief Ruang Rupa H-2 sebelum tayang', 1, [1, 1, .67, .67]],
       ['Yudhis', 'Meeting tim', 4, 'Hadir + ≥ 1 gagasan/evaluasi', 1, [0, 1, 1, 0]],
-      ['Ega', 'Disiplin', 30, 'To-do selesai: konten AI Kesatrian, rekap harian Sen–Sab, laporan mingguan selesai Sabtu (24), plus absensi tepat waktu (3) dan jam kerja terpenuhi (3)', 1, [.9, .93, .95, .94]],
+      ['Ega', 'Disiplin', 30, 'To-do selesai: konten AI Kesatrian, rekap harian Sen–Sab, laporan mingguan selesai tepat closing Senin (24), plus absensi tepat waktu (3) dan jam kerja terpenuhi (3)', 1, [.9, .93, .95, .94]],
       ['Ega', 'Hasil', 70, 'Rata-rata capaian 3 toko × 3 jenis', 1, [.84, .86, .89, .88]],
       ['Ega', 'Konten AI Kesatrian', 0, 'Rincian Disiplin · 18 konten/minggu', .95, [.89, .94, .94, .94]],
       ['Ega', 'Rekap realtime', 0, 'Rincian Disiplin · catatan tiap Sen–Sab', 1, [1, 1, 1, 1]],
-      ['Ega', 'Laporan tepat Sabtu', 0, 'Rincian Disiplin · 9 laporan/minggu', 1, [.78, .78, .89, .89]],
+      ['Ega', 'Laporan tepat Senin', 0, 'Rincian Disiplin · 9 laporan/minggu', 1, [.78, .78, .89, .89]],
       ['Ega', 'Optimasi & omset', 0, 'Rincian Hasil · omset vs target', 1, [.82, .85, .9, .88]],
       ['Ega', 'Kesehatan toko', 0, 'Rincian Hasil · skor kesehatan vs target', 1, [.95, .95, .96, .96]],
       ['Ega', 'Iklan Shopee', 0, 'Rincian Hasil · ROAS dalam rentang', 1, [.75, .78, .81, .8]]
