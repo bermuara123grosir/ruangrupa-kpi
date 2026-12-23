@@ -213,6 +213,47 @@
     });
     return c ? { n: n, d: d } : null;
   }
+
+  /* Keterangan capaian dihitung dari item pada periode yang dipilih (sama seperti dasbor versi lama).
+     Kolom keterangan/status di data.json mengikuti minggu berjalan di Score Sheet, jadi tidak dipakai untuk rekap bulan. */
+  var EGA_SUB = { Disiplin: ['Konten AI Kesatrian', 'Rekap realtime', 'Laporan tepat Senin', 'Absensi tepat waktu', 'Jam kerja terpenuhi'], Hasil: ['Optimasi & omset', 'Kesehatan toko', 'Iklan Shopee'] };
+  var ABS_K = ['Absensi tepat waktu', 'Jam kerja terpenuhi'];
+  function nfmtK(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+  function unitK(k) {
+    if (k === 'Live Shopee (tim)') return ' jam';
+    if (k === 'Meta Ads') return ' akun-minggu ada iklan';
+    if (k === 'Upload tepat jadwal') return ' post tepat waktu';
+    if (k === 'Rekap realtime') return ' hari ada catatan';
+    if (k === 'Laporan tepat Senin') return ' laporan selesai tepat closing Senin';
+    if (k === 'Optimasi & omset' || k === 'Kesehatan toko' || k === 'Iklan Shopee') return ' laporan (rata-rata capaian)';
+    if (k === 'Visual marketplace') return ' aset tepat waktu';
+    if (k.indexOf('Kualitas') === 0) return ' lolos maksimal 1 kali revisi';
+    if (k === 'Konten AI Kesatrian') return ' konten tepat waktu';
+    return ' tepat waktu';
+  }
+  function capTextKpi(k) {
+    if (k.nama === 'Ega' && EGA_SUB[k.kpi]) {
+      var parts = EGA_SUB[k.kpi].map(function (sub) {
+        var kk = D.kpi.filter(function (x) { return x.nama === 'Ega' && x.kpi === sub; })[0];
+        var c = kk ? capOf(kk) : null;
+        return c == null ? null : sub + ' ' + pct(c);
+      }).filter(Boolean);
+      return parts.length ? parts.join(' · ') : 'Belum ada data';
+    }
+    if (ABS_K.indexOf(k.kpi) >= 0 && D.abs) {
+      var st = absStat(k.nama);
+      if (!st || !st.hari) return 'Belum ada data';
+      return k.kpi === ABS_K[0] ? st.tepat + ' / ' + st.hari + ' hari tepat waktu' : f2(st.ja) + ' / ' + f2(st.jw) + ' jam';
+    }
+    var a = aggItem(k.nama, k.kpi);
+    if (!a) {
+      var c2 = capOf(k);
+      if (c2 != null && k.capText && k.capText !== 'Belum ada data') return k.capText;
+      return 'Belum ada data';
+    }
+    return nfmtK(a.n) + ' / ' + nfmtK(a.d) + unitK(k.kpi);
+  }
+
   function periodSubtitle() {
     var absCut = D.abs && D.abs.meta && D.abs.meta.cutoff ? ' · data absensi sampai ' + tglPanjang(D.abs.meta.cutoff) : '';
     if (S.mode === 'bulan') return 'Skor gabungan tim dan anggota' + absCut;
@@ -543,7 +584,7 @@
         ev.push({
           cls: c < 0.6 ? 'b-bad' : 'b-warn', ic: '!',
           t: k.kpi + ' masih di bawah target',
-          d: 'Capaian ' + pct(c) + (k.tpct ? ' dari target ' + pct(k.tpct) : '') + (k.capText ? ' (' + k.capText + ').' : '.')
+          d: 'Capaian ' + pct(c) + (k.tpct ? ' dari target ' + pct(k.tpct) : '') + (function () { var t = capTextKpi(k); return t && t !== 'Belum ada data' ? ' (' + t + ').' : '.'; })()
         });
       }
     });
@@ -571,7 +612,7 @@
         ev.push({
           cls: 'b-ok', ic: '✓',
           t: k.kpi + ' tercapai optimal',
-          d: 'Capaian ' + pct(c) + (k.capText ? ' (' + k.capText + ').' : '.')
+          d: 'Capaian ' + pct(c) + (function () { var t = capTextKpi(k); return t && t !== 'Belum ada data' ? ' (' + t + ').' : '.'; })()
         });
       }
     });
@@ -733,8 +774,7 @@
     var kpiRows = kpis.map(function (k) {
       var c = capOf(k);
       var st = statusKpi(c, k.tpct);
-      var ag = aggItem(p.nama, k.kpi);
-      var ket = S.mode === 'bulan' && k.capText ? k.capText : (ag ? f2(ag.n) + ' / ' + f2(ag.d) : '—');
+      var ket = capTextKpi(k);
       var capCell = c == null ? '<span class="mut">—</span>' :
         '<div class="skor"><div class="mini" style="width:86px"><i style="width:' + Math.min(100, c * 100).toFixed(1) + '%;background:' + barColor(c * 100) + '"></i></div><b>' + pct(c) + '</b></div>';
       var bobotCell = k.bobot > 0 ? k.bobot + '%' : '<span class="badge b-neu">Rincian</span>';
