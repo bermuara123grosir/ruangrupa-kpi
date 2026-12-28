@@ -954,7 +954,7 @@
     else if (r.tab === 'toko') html = viewToko();
 
     html += '<p class="foot-note">Dasbor KPI Ruang Rupa · Sumber: Lembar Skor &amp; Absensi Ruang Rupa · ' + esc(formatUpdated(D.meta.updated)) + '</p>';
-    app.innerHTML = html;
+    app.innerHTML = archiveBanner() + html;
 
     // Bind interaksi
     app.querySelectorAll('[data-per]').forEach(function (b) {
@@ -1030,21 +1030,197 @@
 
   window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
 
-  /* ---------- muat data.json ---------- */
+  /* ---------- arsip bulanan & pemilih bulan ---------- */
+  /* history/index.json = daftar bulan tersedia; history/<YYYY-MM>.json = snapshot permanen tiap bulan.
+     data.json tetap berisi bulan aktif terbaru (kompatibel). Kalau daftar arsip gagal dimuat, pakai data.json. */
+  var KEY_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+  var HIST = { active: null, months: [], fromIndex: false };
+  var CACHE = {};
+  var CUR = { key: null, archive: false };
+  var loadSeq = 0;
+
   function fail(msg) {
     document.getElementById('app').innerHTML = '<div class="err-box"><b>Data belum bisa dimuat.</b><br>' + esc(msg) + '</div>';
   }
-  fetch('data.json?_=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error('data.json HTTP ' + r.status); return r.json(); })
-    .then(function (d) {
-      var rows = d && d.rows ? d.rows : d;      if (d && d.generated) {
-        rows = rows.map(function (r) { return r[0] === 'meta' ? r.slice(0, 5).concat([d.generated]).concat(r.slice(6)) : r; });
+  function bust() { return '_=' + Math.floor(Date.now() / 60000); }
+  function getJSON(url) {
+    return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + bust(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(url.split('?')[0] + ' HTTP ' + r.status); return r.json(); });
+  }
+  function keyOfData(d) {
+    var rows = d && d.rows ? d.rows : d;
+    if (!rows || !rows.length) return null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r && r[0] === 'meta') {
+        var m = /^(\d{4})-(\d{2})/.exec(String(r[2] || ''));
+        if (m) return m[1] + '-' + m[2];
+        var p = String(r[1] || '').trim().split(/\s+/);
+        var bi = BLN_FULL.indexOf(p[0]);
+        if (bi >= 0 && /^\d{4}$/.test(p[p.length - 1])) return p[p.length - 1] + '-' + ('0' + (bi + 1)).slice(-2);
       }
-      D = build(rows);
-      S.wk = weekCount();
-      var ut = document.getElementById('upd-text');
-      if (ut) ut.textContent = formatUpdated(D.meta.updated);
+    }
+    return null;
+  }
+  function labelOfKey(k) {
+    var y = k.slice(0, 4), m = parseInt(k.slice(5, 7), 10) - 1;
+    return (BLN_FULL[m] || k) + ' ' + y;
+  }
+  function normalizeIndex(ix) {
+    var list = [];
+    var seen = {};
+    ((ix && ix.months) || []).forEach(function (e) {
+      if (!e || !KEY_RE.test(String(e.key || '')) || seen[e.key]) return;
+      seen[e.key] = 1;
+      list.push({ key: e.key, label: e.label || labelOfKey(e.key), file: e.file || ('history/' + e.key + '.json') });
+    });
+    list.sort(function (a, b) { return a.key < b.key ? 1 : a.key > b.key ? -1 : 0; });
+    var active = ix && KEY_RE.test(String(ix.active || '')) ? ix.active : (list[0] ? list[0].key : null);
+    if (active && !seen[active] && list.length) active = list[0].key;
+    return { active: active, months: list };
+  }
+  function urlMonth() {
+    try {
+      var v = new URLSearchParams(location.search).get('bulan');
+      return v && KEY_RE.test(v) ? v : null;
+    } catch (e) { return null; }
+  }
+  function setUrlMonth(key) {
+    try {
+      var u = new URL(location.href);
+      if (key && key !== HIST.active) u.searchParams.set('bulan', key);
+      else u.searchParams.delete('bulan');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function isArchive(key) { return !!(HIST.active && key && key !== HIST.active); }
+
+  function loadMonthData(key) {
+    if (CACHE[key]) return Promise.resolve(CACHE[key]);
+    var entry = HIST.months.filter(function (m) { return m.key === key; })[0];
+    var file = entry ? entry.file : 'history/' + key + '.json';
+    var p;
+    if (!HIST.fromIndex && key === HIST.active) {
+      p = getJSON('data.json');
+    } else {
+      p = getJSON(file).catch(function (e) {
+        if (key === HIST.active) return getJSON('data.json'); // bulan aktif: cadangan dari data.json
+        throw e;
+      });
+    }
+    return p.then(function (d) {
+      var k = keyOfData(d);
+      if (k && k !== key && key !== HIST.active) throw new Error('Isi arsip ' + key + ' ternyata bulan ' + k + '.');
+      CACHE[key] = d;
+      return d;
+    });
+  }
+
+  function applyData(d) {
+    var rows = d && d.rows ? d.rows : d;
+    if (d && d.generated && rows && rows.length) {
+      rows = rows.map(function (r) { return r && r[0] === 'meta' ? r.slice(0, 5).concat([d.generated]).concat(r.slice(6)) : r; });
+    }
+    D = build(rows);
+    S.mode = 'bulan';
+    S.wk = weekCount();
+    S.q = '';
+    S.cekSt = 'semua';
+    S.showAll = false;
+  }
+
+  function renderMonthPicker() {
+    var box = document.getElementById('month-pick');
+    var sel = document.getElementById('month-select');
+    var badge = document.getElementById('month-badge');
+    if (!box || !sel) return;
+    if (!HIST.months.length) { box.hidden = true; return; }
+    box.hidden = false;
+    sel.innerHTML = HIST.months.map(function (m) {
+      var t = m.label + (m.key === HIST.active ? ' (Aktif)' : '');
+      return '<option value="' + esc(m.key) + '"' + (m.key === CUR.key ? ' selected' : '') + '>' + esc(t) + '</option>';
+    }).join('');
+    sel.value = CUR.key;
+    sel.onchange = function () { switchMonth(sel.value, true); };
+    if (badge) badge.hidden = !CUR.archive;
+    box.classList.toggle('is-arsip', !!CUR.archive);
+  }
+
+  function updatePill() {
+    var ut = document.getElementById('upd-text');
+    var pill = document.getElementById('upd-pill');
+    if (ut && D) ut.textContent = (CUR.archive ? 'Arsip · ' : '') + formatUpdated(D.meta.updated);
+    if (pill) pill.classList.toggle('is-arsip', !!CUR.archive);
+  }
+
+  function archiveBanner() {
+    if (!CUR.archive || !D) return '';
+    var act = HIST.months.filter(function (m) { return m.key === HIST.active; })[0];
+    return '<div class="arsip-banner" role="status"><span class="month-badge">Arsip</span>' +
+      '<span>Menampilkan data <b>' + esc(D.meta.bulan || labelOfKey(CUR.key)) + '</b> yang tersimpan permanen. ' +
+      'Bulan aktif saat ini: <b>' + esc(act ? act.label : labelOfKey(HIST.active)) + '</b>.</span>' +
+      '<button type="button" class="arsip-back" data-bulan-aktif="1">Kembali ke bulan aktif</button></div>';
+  }
+
+  function switchMonth(key, pushUrl) {
+    if (!key || !KEY_RE.test(key)) key = HIST.active;
+    var known = HIST.months.some(function (m) { return m.key === key; });
+    if (!known) key = HIST.active;
+    var seq = ++loadSeq;
+    var sel = document.getElementById('month-select');
+    if (sel) sel.disabled = true;
+    return loadMonthData(key).then(function (d) {
+      if (seq !== loadSeq) return;
+      applyData(d);
+      CUR.key = key;
+      CUR.archive = isArchive(key);
+      if (pushUrl) setUrlMonth(key);
+      document.body.classList.toggle('lihat-arsip', CUR.archive);
+      renderMonthPicker();
+      updatePill();
       render();
-    })
-    .catch(function (e) { fail((e && e.message) || String(e)); });
+    }).catch(function (e) {
+      if (seq !== loadSeq) return;
+      var msg = (e && e.message) || String(e);
+      if (D) {
+        renderMonthPicker();
+        var app = document.getElementById('app');
+        var note = document.createElement('div');
+        note.className = 'err-box';
+        note.innerHTML = '<b>Data ' + esc(labelOfKey(key)) + ' belum bisa dimuat.</b><br>' + esc(msg);
+        app.insertBefore(note, app.firstChild);
+      } else {
+        fail(msg);
+      }
+    }).then(function () {
+      if (sel && seq === loadSeq) sel.disabled = false;
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-bulan-aktif]');
+    if (b && HIST.active) { e.preventDefault(); switchMonth(HIST.active, true); window.scrollTo(0, 0); }
+  });
+  window.addEventListener('popstate', function () {
+    var k = urlMonth() || HIST.active;
+    if (k && k !== CUR.key) switchMonth(k, false);
+  });
+
+  /* ---------- muat awal ---------- */
+  getJSON('history/index.json').then(function (ix) {
+    var n = normalizeIndex(ix);
+    if (!n.months.length || !n.active) throw new Error('daftar arsip kosong');
+    HIST = { active: n.active, months: n.months, fromIndex: true };
+  }).catch(function () {
+    return getJSON('data.json').then(function (d) {
+      var k = keyOfData(d) || 'aktif';
+      CACHE[k] = d;
+      HIST = { active: k, months: KEY_RE.test(k) ? [{ key: k, label: labelOfKey(k), file: 'data.json' }] : [], fromIndex: false };
+    });
+  }).then(function () {
+    if (!HIST.active) throw new Error('data.json tidak bisa dibaca');
+    var want = urlMonth();
+    if (want && !HIST.months.some(function (m) { return m.key === want; })) want = null;
+    return switchMonth(want || HIST.active, false);
+  }).catch(function (e) { fail((e && e.message) || String(e)); });
 })();

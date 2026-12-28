@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="app.css?v=v7a">
+  <link rel="stylesheet" href="app.css?v=v7b">
 </head>
 <body>
 <header class="topbar">
@@ -26,6 +26,14 @@
       <a href="#/toko" data-tab="toko">Toko &amp; Bobot</a>
     </nav>
     <div class="topbar-right">
+      <div class="month-pick" id="month-pick" hidden>
+        <label class="month-pick-label" for="month-select">Bulan</label>
+        <span class="month-pick-box">
+          <select id="month-select" aria-label="Pilih bulan data KPI"></select>
+          <svg class="month-pick-caret" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7.5 10 12l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="month-badge" id="month-badge" hidden>Arsip</span>
+      </div>
       <span class="upd-pill" id="upd-pill"><i aria-hidden="true"></i><span id="upd-text">Memuat data…</span></span>
       <div class="profile">
         <span class="ava has-photo ava-open" data-full="assets/avatars/edvin_full.webp?v=13" data-name="Edvin" role="button" tabindex="0" aria-label="Lihat foto Edvin">
@@ -59,6 +67,6 @@
   </figure>
 </div>
 
-<script src="app.js?v=v7a" defer></script>
+<script src="app.js?v=v7b" defer></script>
 </body>
 </html>

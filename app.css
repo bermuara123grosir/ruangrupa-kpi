@@ -634,3 +634,121 @@ body.ava-lb-on { overflow: hidden; }
   .hide-sm { display: none; }
 }
 .upd-mobile-inline { display: none; margin-top: 6px; }
+
+/* Pemilih bulan + arsip bulanan (v7b) */
+.month-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.month-pick[hidden] { display: none; }
+.month-pick-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.month-pick-box { position: relative; display: inline-flex; align-items: center; }
+.month-pick select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 32px 6px 14px;
+  cursor: pointer;
+  max-width: 230px;
+  line-height: 1.3;
+  transition: border-color .15s, box-shadow .15s;
+}
+.month-pick select:hover { border-color: #CBD5E1; }
+.month-pick select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
+.month-pick select:disabled { opacity: .6; cursor: progress; }
+.month-pick-caret {
+  position: absolute;
+  right: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.month-pick.is-arsip select { border-color: #FCD34D; background: #FFFBEB; }
+.month-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+  border: 1px solid #FDE68A;
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.month-badge[hidden] { display: none; }
+.upd-pill.is-arsip { color: var(--warn-fg); background: var(--warn-bg); border-color: #FDE68A; }
+.upd-pill.is-arsip i { background: #D97706; }
+.arsip-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #78350F;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+.arsip-back {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent);
+  background: #fff;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.arsip-back:hover { background: var(--accent-bg); }
+@media (max-width: 1180px) {
+  .month-pick-label { display: none; }
+}
+@media (max-width: 860px) {
+  .topbar-right { gap: 10px; }
+  .month-pick { gap: 6px; }
+  .month-pick select { font-size: 12.5px; padding: 6px 26px 6px 11px; max-width: 200px; }
+  .month-badge { font-size: 10.5px; padding: 2px 7px; }
+  .arsip-banner { font-size: 12.5px; padding: 10px 12px; }
+  .arsip-back { margin-left: 0; }
+}
+@media (max-width: 420px) {
+  .brand { gap: 8px; }
+  .brand-sep, .brand-label { display: none; }
+  .brand img { height: 28px; }
+  .topbar-inner { gap: 8px; padding: 0 12px; }
+  .month-pick select { max-width: 200px; }
+}
+
+/* Navigasi ikut alur (tidak absolut di tengah) supaya pemilih bulan tidak pernah tertimpa */
+@media (min-width: 861px) {
+  .nav-tabs { position: static; transform: none; margin-left: auto; }
+  .topbar-right { margin-left: 16px; }
+}
+@media (min-width: 861px) and (max-width: 1539px) {
+  .upd-pill { display: none; }
+  .topbar-inner { gap: 12px; padding: 0 20px; }
+  .topbar-right { gap: 12px; margin-left: 12px; }
+  .profile { padding-left: 12px; }
+}
+@media (min-width: 861px) and (max-width: 1099px) {
+  .brand-sep, .brand-label { display: none; }
+  .brand { gap: 8px; }
+}
+.profile-meta b, .profile-meta small { white-space: nowrap; }
