@@ -129,7 +129,7 @@
       } else if (t === 'ads' && r[1]) {
         m.ads.push({ akun: r[1], w: r.slice(2, 8), month: r[8] || '', biaya: weeks(r, 9), biayaMonth: num(r[15]) });
       } else if (t === 'cek' && r[1]) {
-        m.cek.push({ date: r[1], hari: r[2], wk: num(r[3]), akun: r[4], jenis: r[5], stKal: r[6], exe: r[7], jam: r[8], hasil: r[9], minus: r[10] || '' });
+        m.cek.push({ date: r[1], hari: r[2], wk: num(r[3]), akun: r[4], jenis: r[5], stKal: r[6], exe: r[7], jam: r[8], hasil: r[9], minus: r[10] || '', tglSetor: r[11] || '', statusH1: r[12] || '' });
       } else if (t === 'todo' && r[1]) {
         m.todo[r[1]] = { done: num(r[2]) || 0, qty: num(r[3]) || 0 };
       } else if (t === 'todo_meta') {
@@ -709,9 +709,12 @@
         var cLim = S.showAll ? cList.length : Math.min(cList.length, 30);
         var cRows = cList.slice(0, cLim).map(function (c) {
           var bc = c.hasil === 'Tepat waktu' ? 'b-ok' : c.hasil === 'Terlambat' ? 'b-warn' : c.hasil === 'Terlewat' ? 'b-bad' : 'b-neu';
-          return '<tr><td>' + ddmm(c.date) + ' <span class="mut">' + esc(c.hari) + '</span></td><td class="l"><b>' + esc(c.akun) + '</b></td><td class="l">' + esc(c.jenis) + '</td><td class="hide-sm">' + esc(c.exe || '—') + '</td><td>' + esc(c.jam || '—') + '</td><td><span class="badge ' + bc + '">' + esc(c.hasil) + '</span></td></tr>';
+          var hc = c.statusH1 === 'Siap H-1' ? 'b-ok' : c.statusH1 === 'Telat (setor di hari H)' ? 'b-warn' : c.statusH1 === 'Telat/Belum setor' ? 'b-bad' : 'b-neu';
+          var h1Txt = c.statusH1 ? '<span class="badge ' + hc + '">' + esc(c.statusH1) + '</span>' + (c.tglSetor ? ' <span class="mut">' + ddmm(c.tglSetor) + '</span>' : '') : '—';
+          var mnTxt = c.minus ? '<span class="mut">' + esc(c.minus) + '</span>' : '—';
+          return '<tr><td>' + ddmm(c.date) + ' <span class="mut">' + esc(c.hari) + '</span></td><td class="l"><b>' + esc(c.akun) + '</b></td><td class="l">' + esc(c.jenis) + '</td><td class="hide-sm">' + esc(c.exe || '—') + '</td><td>' + esc(c.jam || '—') + '</td><td><span class="badge ' + bc + '">' + esc(c.hasil) + '</span></td><td class="hide-sm">' + h1Txt + '</td><td class="hide-sm">' + mnTxt + '</td></tr>';
         }).join('');
-        bodyHtml = '<div class="tbl-wrap"><table><thead><tr><th>Tanggal</th><th class="l">Akun</th><th class="l">Jenis</th><th class="hide-sm">Pelaksana</th><th>Jam Tayang</th><th>Status</th></tr></thead><tbody>' + cRows + '</tbody></table></div>' +
+        bodyHtml = '<div class="tbl-wrap"><table><thead><tr><th>Tanggal</th><th class="l">Akun</th><th class="l">Jenis</th><th class="hide-sm">Pelaksana</th><th>Jam Tayang</th><th>Status Unggah</th><th class="hide-sm">Status H-1</th><th class="hide-sm">Minus Untuk</th></tr></thead><tbody>' + cRows + '</tbody></table></div>' +
           (cList.length > 30 ? '<button type="button" class="more-btn" id="toggle-all">' + (S.showAll ? 'Tampilkan lebih ringkas' : 'Tampilkan semua (' + cList.length + ' baris)') + '</button>' : '');
       }
     } else if (S.sub === 'ads') {
