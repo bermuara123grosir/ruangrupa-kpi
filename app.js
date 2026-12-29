@@ -709,7 +709,7 @@
         var cLim = S.showAll ? cList.length : Math.min(cList.length, 30);
         var cRows = cList.slice(0, cLim).map(function (c) {
           var bc = c.hasil === 'Tepat waktu' ? 'b-ok' : c.hasil === 'Terlambat' ? 'b-warn' : c.hasil === 'Terlewat' ? 'b-bad' : 'b-neu';
-          var hc = c.statusH1 === 'Siap H-1' ? 'b-ok' : c.statusH1 === 'Telat (setor di hari H)' ? 'b-warn' : c.statusH1 === 'Telat/Belum setor' ? 'b-bad' : 'b-neu';
+          var hc = c.statusH1 === 'Siap H-1' ? 'b-ok' : c.statusH1 === 'Telat (setor di hari H)' ? 'b-warn' : (c.statusH1 === 'Telat/Belum setor' || c.statusH1 === 'Setoran tidak valid') ? 'b-bad' : 'b-neu';
           var h1Txt = c.statusH1 ? '<span class="badge ' + hc + '">' + esc(c.statusH1) + '</span>' + (c.tglSetor ? ' <span class="mut">' + ddmm(c.tglSetor) + '</span>' : '') : '—';
           var mnTxt = c.minus ? '<span class="mut">' + esc(c.minus) + '</span>' : '—';
           return '<tr><td>' + ddmm(c.date) + ' <span class="mut">' + esc(c.hari) + '</span></td><td class="l"><b>' + esc(c.akun) + '</b></td><td class="l">' + esc(c.jenis) + '</td><td class="hide-sm">' + esc(c.exe || '—') + '</td><td>' + esc(c.jam || '—') + '</td><td><span class="badge ' + bc + '">' + esc(c.hasil) + '</span></td><td class="hide-sm">' + h1Txt + '</td><td class="hide-sm">' + mnTxt + '</td></tr>';
