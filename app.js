@@ -298,10 +298,12 @@
     var missByExe = {}, missAcc = {};
     D.cek.forEach(function (c) {
       if (!inPeriod(c) || c.hasil !== 'Terlewat') return;
-      var k = c.exe || 'Tim';
-      missByExe[k] = (missByExe[k] || 0) + 1;
-      missAcc[k] = missAcc[k] || {};
-      missAcc[k][c.akun] = (missAcc[k][c.akun] || 0) + 1;
+      // Atribusi mengikuti kolom "Minus untuk" (yang benar-benar kena poin), bukan eksekutor konten.
+      minusNames(c).forEach(function (k) {
+        missByExe[k] = (missByExe[k] || 0) + 1;
+        missAcc[k] = missAcc[k] || {};
+        missAcc[k][c.akun] = (missAcc[k][c.akun] || 0) + 1;
+      });
     });
     var topMiss = null;
     Object.keys(missByExe).forEach(function (k) {
@@ -622,6 +624,10 @@
     return ev.slice(0, 5);
   }
 
+  function minusNames(c) {
+    if (!c || !c.minus) return [];
+    return String(c.minus).replace(/\(eksekutor belum jelas\)/g, '').split('+').map(function (x) { return x.trim(); }).filter(Boolean);
+  }
   function renderSubDetail(p, stAbs) {
     var nama = p.nama;
     var tabs = [
@@ -689,7 +695,11 @@
         }).join('') + '</select></div>';
       var cList = D.cek.filter(function (c) {
         if (!inPeriod(c)) return false;
-        if (nama !== 'Hakim' && c.exe !== nama && c.minus !== nama) return false;
+        if (nama !== 'Hakim') {
+          var kena = minusNames(c).indexOf(nama) >= 0;
+          // Baris eksekutor yang terlambat/terlewat karena unggahan (bukan karena setoran) tidak ditampilkan di panel anggota tsb.
+          if (!kena && (c.exe !== nama || c.hasil === 'Terlewat' || c.hasil === 'Terlambat')) return false;
+        }
         if (S.cekSt !== 'semua' && c.hasil !== S.cekSt) return false;
         return true;
       }).slice().reverse();
