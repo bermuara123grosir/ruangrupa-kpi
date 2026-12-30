@@ -1086,7 +1086,7 @@
             var kurang = Math.max(0, (it.target || 0) - (it.selesai || 0));
             var jenis = esc(it.jenis) + (it.bagian === 'By Request' ? ' <span class="badge b-neu">By Request</span>' : '');
             return '<tr class="' + (ok ? '' : 'kp-open') + '"><td>' + jenis + '</td><td>' + esc(it.akun || '—') + '</td><td>' + nfmt0(it.target) + '</td><td><b>' + nfmt0(it.selesai) + '</b></td>' +
-              '<td><span class="badge ' + (ok ? 'b-ok' : 'b-warn') + '">' + (ok ? 'Selesai' : 'Belum · kurang ' + kurang) + '</span></td></tr>';
+              '<td><span class="badge ' + (ok ? 'b-ok' : 'b-warn') + '">' + (ok ? 'Selesai' : '<span class="kp-bl">Belum · </span>kurang ' + kurang) + '</span></td></tr>';
           }).join('') + '</tbody></table></div></section>';
       }).join('');
       if (mismatch.length) detail = '<div class="note-box">Rincian item ' + esc(mismatch.join(', ')) + ' belum sinkron dengan total terbaru di To-do List.</div>' + detail;
