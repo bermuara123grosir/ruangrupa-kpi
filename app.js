@@ -16,6 +16,7 @@
   var BLN_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
   var D = null;
+  var PANEL = null; // panel kotak ringkasan yang sedang terbuka: 'progres' | 'peringatan'
   var S = {
     mode: 'bulan',
     wk: 4,
@@ -110,7 +111,7 @@
 
   /* ---------- model data ---------- */
   function build(rows) {
-    var m = { meta: null, orang: {}, kpi: [], uang: [], ads: [], cek: [], item: [], todo: {}, todoMeta: null, abs: null };
+    var m = { meta: null, orang: {}, kpi: [], uang: [], ads: [], cek: [], item: [], todo: {}, todoMeta: null, todoItems: [], abs: null };
     var A = function () { return m.abs || (m.abs = { meta: {}, rows: [], rekap: [], jam: {} }); };
     rows.forEach(function (r) {
       var t = r[0];
@@ -132,6 +133,8 @@
         m.cek.push({ date: r[1], hari: r[2], wk: num(r[3]), akun: r[4], jenis: r[5], stKal: r[6], exe: r[7], jam: r[8], hasil: r[9], minus: r[10] || '', tglSetor: r[11] || '', statusH1: r[12] || '' });
       } else if (t === 'todo' && r[1]) {
         m.todo[r[1]] = { done: num(r[2]) || 0, qty: num(r[3]) || 0 };
+      } else if (t === 'todo_item' && r[1]) {
+        m.todoItems.push({ nama: r[1], no: r[2] || '', jenis: r[3] || '', akun: r[4] || '', target: num(r[5]), selesai: num(r[6]), done: String(r[7] || '').toUpperCase() === 'TRUE', status: r[8] || '', due: r[9] || '', bagian: r[10] || '' });
       } else if (t === 'todo_meta') {
         m.todoMeta = r[1] || '';
       } else if (t === 'abs_meta') {
@@ -504,17 +507,17 @@
       '<div class="v">' + f1(scTim) + '<small>/100</small></div><div class="d">' + esc(diffTarget) + '</div>' +
       '<div class="bar"><i style="width:' + (scTim ? Math.min(100, scTim) : 0).toFixed(1) + '%"></i></div></div>' +
 
-      '<div class="card met"><div class="k"><span>Absensi Tepat Waktu</span><span class="badge ' + absBadge[1] + '">' + absBadge[0] + '</span></div>' +
+      '<div class="card met met-klik" role="button" tabindex="0" data-klik="absensi" aria-label="Absensi Tepat Waktu — buka tab Absensi &amp; Jam"><div class="k"><span>Absensi Tepat Waktu</span><span class="met-kr"><span class="badge ' + absBadge[1] + '">' + absBadge[0] + '</span><span class="met-go" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>' +
       '<div class="v">' + (absT && absT.rate != null ? f1(absT.rate * 100) + '<small>%</small>' : '—') + '</div>' +
       '<div class="d">' + (absT ? absT.tepat + ' dari ' + absT.hari + ' hari hadir tepat waktu' : 'Data absensi belum tersedia') + '</div>' +
       '<div class="bar"><i class="' + absBarCls + '" style="width:' + (absT && absT.rate != null ? (absT.rate * 100).toFixed(1) : 0) + '%"></i></div></div>' +
 
-      '<div class="card met"><div class="k"><span>Progres Pekerjaan</span><span class="badge b-neu">' + pct(todoT.pct) + '</span></div>' +
+      '<div class="card met met-klik" role="button" tabindex="0" data-klik="progres" aria-haspopup="dialog" aria-label="Progres Pekerjaan — lihat pekerjaan per anggota"><div class="k"><span>Progres Pekerjaan</span><span class="met-kr"><span class="badge b-neu">' + pct(todoT.pct) + '</span><span class="met-go" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>' +
       '<div class="v">' + todoT.done + '<small>/' + todoT.qty + '</small></div>' +
       '<div class="d">Pekerjaan selesai dari total daftar kerja</div>' +
       '<div class="bar"><i style="width:' + (todoT.pct != null ? (todoT.pct * 100).toFixed(1) : 0) + '%"></i></div></div>' +
 
-      '<div class="card met"><div class="k"><span>Peringatan Aktif</span><span class="badge ' + alertBadge[1] + '">' + alertBadge[0] + '</span></div>' +
+      '<div class="card met met-klik" role="button" tabindex="0" data-klik="peringatan" aria-haspopup="dialog" aria-label="Peringatan Aktif — lihat siapa dan alasan pemicunya"><div class="k"><span>Peringatan Aktif</span><span class="met-kr"><span class="badge ' + alertBadge[1] + '">' + alertBadge[0] + '</span><span class="met-go" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>' +
       '<div class="v">' + alerts.total + '<small>poin</small></div>' +
       '<div class="d">' + alerts.lowScore + ' anggota di bawah 75 · absensi · unggahan</div>' +
       '<div class="chips">' +
@@ -927,6 +930,216 @@
       '<section class="bobot-grid">' + bobotCards + '</section>';
   }
 
+
+  /* ---------- panel kotak ringkasan (30 Des 2026) ---------- */
+  function periodeLabel() {
+    var bln = (D.meta && D.meta.bulan) || '';
+    if (S.mode === 'bulan') return bln;
+    var lb = D.meta.labels[S.wk - 1] || '';
+    return 'Minggu ' + S.wk + (lb ? ' (' + lb + ')' : '') + ' · ' + bln;
+  }
+  function nfmt0(n) { return n == null || !isFinite(n) ? '—' : Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+  /* Daftar peringatan memakai logika yang sama dengan collectAlerts():
+     skor < 75 (per anggota), absensi tepat waktu < 75% (per anggota),
+     unggahan terlewat (1 poin bila ada), toko merugi (1 poin bila ada selisih < 0). */
+  function alertRows() {
+    var rows = [];
+    var lowList = [];
+    people().forEach(function (p) {
+      var s = score(p);
+      if (s != null && s < 75) lowList.push({ nama: p.nama, s: s });
+    });
+    lowList.sort(function (a, b) { return a.s - b.s; });
+    lowList.forEach(function (x) {
+      rows.push({ jenis: 'Skor', chip: x.s < 60 ? 'b-bad' : 'b-warn', siapa: x.nama, anggota: true,
+        alasan: 'Skor periode ini di bawah ambang baik 75.',
+        angka: 'Skor ' + f1(x.s), ambang: 'Minimal 75 (kategori Baik)',
+        href: '#/anggota/' + x.nama.toLowerCase() });
+    });
+    people().forEach(function (p) {
+      var st = absStat(p.nama);
+      if (st && st.hari > 0) {
+        var r = st.tepat / st.hari;
+        if (r < 0.75) rows.push({ jenis: 'Absensi', chip: r < 0.5 ? 'b-bad' : 'b-warn', siapa: p.nama, anggota: true,
+          alasan: 'Kehadiran tepat waktu di bawah 75%; ' + st.telat + ' kali terlambat.',
+          angka: st.tepat + ' dari ' + st.hari + ' hari tepat waktu (' + pct(r) + ')', ambang: 'Minimal 75%',
+          href: '#/anggota/' + p.nama.toLowerCase() });
+      }
+    });
+    var missBy = {}, missAcc = {}, missTot = 0;
+    D.cek.forEach(function (c) {
+      if (!inPeriod(c) || c.hasil !== 'Terlewat') return;
+      missTot++;
+      minusNames(c).forEach(function (k) {
+        missBy[k] = (missBy[k] || 0) + 1;
+        missAcc[k] = missAcc[k] || {};
+        missAcc[k][c.akun] = (missAcc[k][c.akun] || 0) + 1;
+      });
+    });
+    var names = Object.keys(missBy).sort(function (a, b) { return missBy[b] - missBy[a]; });
+    if (names.length) {
+      var top = names[0];
+      var detail = names.map(function (k) {
+        var accs = missAcc[k] || {};
+        var parts = Object.keys(accs).sort(function (a, b) { return accs[b] - accs[a]; }).map(function (a) { return a + ' ' + accs[a]; });
+        return k + ' ' + missBy[k] + (parts.length ? ' (' + parts.join(', ') + ')' : '');
+      }).join(' · ');
+      rows.push({ jenis: 'Unggahan', chip: missBy[top] >= 5 ? 'b-bad' : 'b-warn', siapa: names.join(', '), anggota: false,
+        alasan: 'Ada unggahan terlewat pada periode ini. Dihitung 1 poin untuk kotak ini, siapa pun yang kena minus.',
+        angka: missTot + ' unggahan terlewat · kena minus: ' + detail, ambang: 'Tidak boleh ada unggahan terlewat',
+        href: '#/anggota/' + top.toLowerCase() });
+    }
+    var negs = [];
+    D.uang.forEach(function (u) {
+      if (u.toko === 'Total 3 toko' || !/^selisih/i.test(u.jenis)) return;
+      var v = valUang(u);
+      if (v != null && v < 0) negs.push({ toko: u.toko, v: v });
+    });
+    if (negs.length) {
+      negs.sort(function (a, b) { return a.v - b.v; });
+      rows.push({ jenis: 'Toko', chip: 'b-warn', siapa: negs.map(function (x) { return x.toko; }).join(', '), anggota: false,
+        alasan: 'Pengeluaran melebihi omset pada periode ini. Dihitung 1 poin untuk kotak ini.',
+        angka: negs.map(function (x) { return 'Selisih ' + x.toko + ' ' + rp(x.v); }).join(' · '), ambang: 'Selisih minimal Rp0 (tidak merugi)',
+        href: '#/toko' });
+    }
+    return rows;
+  }
+
+  function panelPeringatan() {
+    var a = collectAlerts();
+    var rows = alertRows();
+    var badge = a.total >= 5 ? ['Tinggi', 'b-bad'] : a.total >= 2 ? ['Perlu perhatian', 'b-warn'] : ['Aman', 'b-ok'];
+    var body;
+    if (!rows.length) {
+      body = '<div class="note-box">Tidak ada peringatan aktif pada periode ini.</div>';
+    } else {
+      body = '<div class="tbl-wrap"><table class="kp-tbl"><thead><tr><th>No.</th><th>Jenis</th><th>Siapa</th><th>Alasan pemicu</th><th>Angka pemicu</th><th>Ambang batas</th></tr></thead><tbody>' +
+        rows.map(function (r, i) {
+          return '<tr class="row-click" data-go="' + esc(r.href) + '" title="Buka rincian"><td class="mut">' + (i + 1) + '</td>' +
+            '<td><span class="badge ' + r.chip + '">' + esc(r.jenis) + '</span></td>' +
+            '<td><b>' + esc(r.siapa) + '</b></td>' +
+            '<td>' + esc(r.alasan) + '</td>' +
+            '<td>' + esc(r.angka) + '</td>' +
+            '<td class="mut">' + esc(r.ambang) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<ol class="kp-alist">' + rows.map(function (r, i) {
+          return '<li class="row-click" data-go="' + esc(r.href) + '"><div class="kp-al-hd"><span class="mut">' + (i + 1) + '.</span><span class="badge ' + r.chip + '">' + esc(r.jenis) + '</span><b>' + esc(r.siapa) + '</b></div>' +
+            '<p>' + esc(r.alasan) + '</p><dl><dt>Angka pemicu</dt><dd>' + esc(r.angka) + '</dd><dt>Ambang batas</dt><dd>' + esc(r.ambang) + '</dd></dl></li>';
+        }).join('') + '</ol>';
+    }
+    var cocok = rows.length === a.total;
+    return '<div class="kp-head"><div><h2 id="kp-title">Peringatan Aktif</h2><p>' + esc(periodeLabel()) + '</p></div>' +
+      '<div class="kp-sum"><b>' + a.total + '</b><span>poin</span><span class="badge ' + badge[1] + '">' + badge[0] + '</span></div></div>' +
+      '<div class="chips kp-chips">' +
+      (a.lowScore ? '<span class="badge b-bad">' + a.lowScore + ' skor</span>' : '') +
+      (a.lowAbs ? '<span class="badge b-warn">' + a.lowAbs + ' absensi</span>' : '') +
+      (a.otherWarn ? '<span class="badge b-warn">' + a.otherWarn + ' unggahan &amp; toko</span>' : '') +
+      (!a.total ? '<span class="badge b-ok">Semua aman</span>' : '') + '</div>' +
+      body +
+      '<p class="kp-note">' + rows.length + ' baris peringatan' + (cocok ? ' · cocok dengan angka di kotak (' + a.total + ' poin).' : ' · berbeda dari angka di kotak (' + a.total + ' poin).') +
+      ' Klik baris untuk membuka rinciannya.</p>';
+  }
+
+  function panelProgres() {
+    var todoT = todoTeam();
+    var items = D.todoItems || [];
+    var names = ORDER.filter(function (n) { return D.todo[n] || items.some(function (it) { return it.nama === n; }); });
+    var head = '<div class="kp-head"><div><h2 id="kp-title">Progres Pekerjaan per Anggota</h2><p>' + esc((D.meta && D.meta.bulan) || '') +
+      (D.todoMeta ? ' · To-do List per ' + esc(D.todoMeta) : '') + '</p></div>' +
+      '<div class="kp-sum"><b>' + nfmt0(todoT.done) + '</b><span>/' + nfmt0(todoT.qty) + '</span><span class="badge b-neu">' + pct(todoT.pct) + '</span></div></div>';
+    if (!names.length) {
+      return head + '<div class="note-box">Data To-do List belum tersedia untuk bulan ini.</div>';
+    }
+    var belumTim = Math.max(0, todoT.qty - todoT.done);
+    var tiles = '<div class="kp-tiles">' +
+      '<div class="kp-tile"><span>Total pekerjaan</span><b>' + nfmt0(todoT.qty) + '</b><small>' + names.length + ' anggota tim</small></div>' +
+      '<div class="kp-tile ok"><span>Sudah selesai</span><b>' + nfmt0(todoT.done) + '</b><small>' + pct(todoT.pct) + ' dari total</small></div>' +
+      '<div class="kp-tile' + (belumTim ? ' left' : ' ok') + '"><span>Belum selesai</span><b>' + nfmt0(belumTim) + '</b><small>' + pct(todoT.qty ? belumTim / todoT.qty : null) + ' dari total</small></div>' +
+      '</div>';
+    var cards = '<ul class="kp-people">' + names.map(function (n) {
+      var t = D.todo[n] || { done: 0, qty: 0 };
+      var f = t.qty ? Math.min(1, t.done / t.qty) : 0;
+      var belum = Math.max(0, t.qty - t.done);
+      var col = COLORS[n] || '#0F766E';
+      return '<li style="--c:' + col + '"><div class="kp-who">' + avatar(n, 'ava-sm') + '<b>' + esc(n) + '</b><span class="badge ' + (belum ? 'b-warn' : 'b-ok') + '">' + (belum ? 'Belum ' + belum : 'Selesai') + '</span></div>' +
+        '<div class="kp-nums"><span>Total <b>' + nfmt0(t.qty) + '</b></span><span>Sudah <b>' + nfmt0(t.done) + '</b></span><span>Belum <b>' + nfmt0(belum) + '</b></span><span class="kp-pct">' + pct(t.qty ? t.done / t.qty : null) + '</span></div>' +
+        '<div class="kp-bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div></li>';
+    }).join('') + '</ul>';
+    var detail = '';
+    if (!items.length) {
+      detail = '<div class="note-box">Rincian per item To-do belum tersedia untuk data bulan ini. Total, sudah, dan belum per anggota di atas tetap diambil dari To-do List.</div>';
+    } else {
+      var mismatch = [];
+      detail = names.map(function (n) {
+        var list = items.filter(function (it) { return it.nama === n; });
+        if (!list.length) return '';
+        var t = D.todo[n];
+        var sd = 0, sq = 0;
+        list.forEach(function (it) { sd += it.selesai || 0; sq += it.target || 0; });
+        if (t && (sd !== t.done || sq !== t.qty)) mismatch.push(n);
+        var open = list.filter(function (it) { return !(it.target != null && (it.selesai || 0) >= it.target); }).length;
+        return '<section class="kp-sec"><div class="kp-sec-hd"><span class="kp-dot" style="background:' + (COLORS[n] || '#0F766E') + '"></span><b>' + esc(n) + '</b><small>' + list.length + ' item · ' + (open ? open + ' belum selesai' : 'semua selesai') + '</small></div>' +
+          '<div class="tbl-wrap"><table class="kp-tbl kp-items"><thead><tr><th>Jenis pekerjaan</th><th>Akun</th><th>Target</th><th>Selesai</th><th>Status</th></tr></thead><tbody>' +
+          list.map(function (it) {
+            var ok = it.target != null && (it.selesai || 0) >= it.target;
+            var kurang = Math.max(0, (it.target || 0) - (it.selesai || 0));
+            var jenis = esc(it.jenis) + (it.bagian === 'By Request' ? ' <span class="badge b-neu">By Request</span>' : '');
+            return '<tr class="' + (ok ? '' : 'kp-open') + '"><td>' + jenis + '</td><td>' + esc(it.akun || '—') + '</td><td>' + nfmt0(it.target) + '</td><td><b>' + nfmt0(it.selesai) + '</b></td>' +
+              '<td><span class="badge ' + (ok ? 'b-ok' : 'b-warn') + '">' + (ok ? 'Selesai' : 'Belum · kurang ' + kurang) + '</span></td></tr>';
+          }).join('') + '</tbody></table></div></section>';
+      }).join('');
+      if (mismatch.length) detail = '<div class="note-box">Rincian item ' + esc(mismatch.join(', ')) + ' belum sinkron dengan total terbaru di To-do List.</div>' + detail;
+    }
+    return head + tiles + cards +
+      '<p class="kp-note">Sumber: 📃 To-do List hub (Done ÷ Qty). Total bulan ini, tidak mengikuti filter minggu. Baris yang belum selesai disorot.</p>' +
+      (detail ? '<h3 class="kp-h3">Rincian per item To-do</h3>' + detail : '');
+  }
+
+  function panelEl() {
+    var el = document.getElementById('klik-panel');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'klik-panel';
+    el.className = 'kp';
+    el.hidden = true;
+    el.innerHTML = '<div class="kp-back" data-kp-close></div><div class="kp-box" role="dialog" aria-modal="true" aria-labelledby="kp-title">' +
+      '<div class="kp-bar-top"><button type="button" class="kp-close" data-kp-close aria-label="Kembali">← Kembali</button><button type="button" class="kp-x" data-kp-close aria-label="Tutup">&times;</button></div>' +
+      '<div class="kp-body" id="kp-body"></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-kp-close]')) { closePanel(); return; }
+      var go = e.target.closest('[data-go]');
+      if (go) { closePanel(true); location.hash = go.getAttribute('data-go'); }
+    });
+    return el;
+  }
+  var PANEL_FOCUS = null;
+  function openPanel(kind) {
+    if (kind === 'absensi') { location.hash = '#/absensi'; return; }
+    var el = panelEl();
+    PANEL = kind;
+    PANEL_FOCUS = document.activeElement;
+    document.getElementById('kp-body').innerHTML = kind === 'progres' ? panelProgres() : panelPeringatan();
+    el.hidden = false;
+    document.body.classList.add('kp-lock');
+    var c = el.querySelector('.kp-close');
+    if (c) c.focus();
+  }
+  function closePanel(noFocus) {
+    var el = document.getElementById('klik-panel');
+    if (!el || el.hidden) return;
+    el.hidden = true;
+    PANEL = null;
+    document.body.classList.remove('kp-lock');
+    if (!noFocus && PANEL_FOCUS && PANEL_FOCUS.focus) { try { PANEL_FOCUS.focus(); } catch (e) {} }
+  }
+  function refreshPanel() {
+    if (!PANEL) return;
+    var b = document.getElementById('kp-body');
+    if (b) b.innerHTML = PANEL === 'progres' ? panelProgres() : panelPeringatan();
+  }
+
   /* ---------- router & render ---------- */
   function parseRoute() {
     var h = (location.hash || '#/').replace(/^#\/?/, '');
@@ -978,6 +1191,17 @@
         render();
       };
     });
+    app.querySelectorAll('[data-klik]').forEach(function (el) {
+      var kind = el.getAttribute('data-klik');
+      el.onclick = function (e) {
+        if (e.target.closest('.ava.ava-open')) return;
+        openPanel(kind);
+      };
+      el.onkeydown = function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(kind); }
+      };
+    });
+    refreshPanel();
     app.querySelectorAll('[data-go]').forEach(function (el) {
       el.onclick = function (e) {
         if (e.target.closest('.ava.ava-open')) return;
@@ -1041,7 +1265,8 @@
     }
   });
 
-  window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { closePanel(true); render(); window.scrollTo(0, 0); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePanel(); });
 
   /* ---------- arsip bulanan & pemilih bulan ---------- */
   /* history/index.json = daftar bulan tersedia; history/<YYYY-MM>.json = snapshot permanen tiap bulan.
