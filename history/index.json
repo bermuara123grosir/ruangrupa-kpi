@@ -1,6 +1,13 @@
 {
-  "active": "2026-12",
+  "active": "2027-01",
   "months": [
+    {
+      "key": "2027-01",
+      "label": "Januari 2027",
+      "file": "history/2027-01.json",
+      "updated_at": "2027-01-01 07:14",
+      "rows": 565
+    },
     {
       "key": "2026-12",
       "label": "Desember 2026",
